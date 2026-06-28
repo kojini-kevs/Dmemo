@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>からだ日記</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9efec; --surface:#ffffff; --surface-2:#f3f7f4;
+    --ink:#22332d; --muted:#74867d; --line:#dde6e1;
+    --primary:#3f8e74; --primary-d:#2c6b56; --primary-soft:#e4f0ea;
+    --accent:#eaa86a; --accent-soft:#fbeede;
+    --rose:#cf8585; --rose-soft:#f6e4e4;
+    --shadow:0 6px 24px rgba(34,51,45,.08), 0 1px 2px rgba(34,51,45,.05);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Zen Maru Gothic', system-ui, -apple-system, sans-serif;
+    background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.6;
+    overscroll-behavior-y:none;
+  }
+  .num{font-family:'Fraunces', Georgia, serif; font-variant-numeric:lining-nums; letter-spacing:-.01em;}
+  #app{max-width:480px; margin:0 auto; min-height:100vh; background:var(--bg);
+       position:relative; padding-bottom:84px;}
+  .screen{padding:18px 16px 8px; animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important;}}
+
+  /* header */
+  .topbar{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px;}
+  .topbar h1{font-family:'Fraunces',serif; font-weight:500; font-size:1.45rem; margin:0; letter-spacing:.01em;}
+  .topbar .sub{color:var(--muted); font-size:.78rem;}
+
+  .card{background:var(--surface); border-radius:20px; box-shadow:var(--shadow); padding:16px;}
+  .card + .card{margin-top:14px;}
+  .muted{color:var(--muted);}
+  .eyebrow{font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:700;}
+
+  /* calendar */
+  .cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .cal-title{font-family:'Fraunces',serif; font-size:1.15rem; font-weight:500;}
+  .cal-nav{display:flex; gap:8px;}
+  .icon-btn{width:38px; height:38px; border-radius:12px; border:none; background:var(--surface);
+            box-shadow:var(--shadow); color:var(--ink); font-size:1.1rem; display:grid; place-items:center;}
+  .icon-btn:active{transform:scale(.94);}
+  .dow{display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:4px;}
+  .dow span{text-align:center; font-size:.68rem; color:var(--muted); padding:4px 0;}
+  .dow span:first-child{color:var(--rose);} .dow span:last-child{color:#5b8fb0;}
+  .grid{display:grid; grid-template-columns:repeat(7,1fr); gap:5px;}
+  .cell{aspect-ratio:1/1.18; border-radius:13px; background:var(--surface); box-shadow:var(--shadow);
+        padding:5px 4px; display:flex; flex-direction:column; align-items:center; position:relative; overflow:hidden;}
+  .cell.empty{background:transparent; box-shadow:none;}
+  .cell.future{opacity:.38;}
+  .cell.logged{background:var(--primary-soft);}
+  .cell .dn{font-size:.74rem; color:var(--muted); line-height:1;}
+  .cell.today{outline:2px solid var(--accent); outline-offset:-2px;}
+  .cell .wt{font-family:'Fraunces',serif; font-size:.82rem; font-weight:600; color:var(--primary-d); margin-top:auto;}
+  .cell .marks{display:flex; gap:2px; margin-top:1px; height:6px;}
+  .dot{width:5px; height:5px; border-radius:50%;}
+  .dot.tr{background:var(--accent);} .dot.rg{background:var(--rose);}
+
+  /* buttons */
+  .btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+       border:none; border-radius:15px; padding:14px; font-size:.95rem; font-weight:700;
+       font-family:inherit; background:var(--primary); color:#fff; box-shadow:var(--shadow);}
+  .btn:active{transform:translateY(1px);}
+  .btn.ghost{background:var(--surface); color:var(--primary-d);}
+  .btn.line{background:transparent; box-shadow:none; color:var(--muted); font-weight:500;}
+  .btn.sm{width:auto; padding:9px 14px; font-size:.82rem; border-radius:12px;}
+
+  /* inputs */
+  label.fld{display:block; margin-bottom:12px;}
+  label.fld .lab{font-size:.78rem; color:var(--muted); margin-bottom:5px; display:block; font-weight:500;}
+  input[type=text], input[type=number], input[type=time], textarea, select{
+    width:100%; border:1.5px solid var(--line); background:var(--surface-2); border-radius:13px;
+    padding:12px 13px; font-size:1rem; font-family:inherit; color:var(--ink); outline:none;}
+  input:focus, textarea:focus, select:focus{border-color:var(--primary); background:#fff;}
+  textarea{resize:vertical; min-height:62px;}
+  .row{display:flex; gap:10px;}
+  .row > *{flex:1;}
+
+  /* segmented */
+  .seg{display:flex; background:var(--surface-2); border-radius:13px; padding:4px; gap:4px;}
+  .seg button{flex:1; border:none; background:transparent; padding:9px; border-radius:10px; font-family:inherit;
+              font-size:.85rem; font-weight:600; color:var(--muted);}
+  .seg button.on{background:#fff; color:var(--primary-d); box-shadow:0 1px 4px rgba(0,0,0,.08);}
+
+  /* comment box */
+  .comment{background:linear-gradient(135deg,var(--accent-soft),var(--primary-soft));
+           border-radius:16px; padding:14px 15px;}
+  .comment .ttl{font-size:.72rem; letter-spacing:.08em; color:var(--primary-d); font-weight:700; margin-bottom:6px;}
+  .comment p{margin:0 0 6px; font-size:.88rem;} .comment p:last-child{margin-bottom:0;}
+
+  /* bottom sheet */
+  .overlay{position:fixed; inset:0; background:rgba(20,30,26,.42); z-index:40; display:none;
+           align-items:flex-end; justify-content:center;}
+  .overlay.open{display:flex; animation:fade .2s;}
+  .sheet{background:var(--bg); width:100%; max-width:480px; border-radius:26px 26px 0 0;
+         max-height:92vh; overflow-y:auto; padding:8px 16px 28px; animation:rise .3s cubic-bezier(.2,.8,.2,1);}
+  @keyframes rise{from{transform:translateY(40px); opacity:.4;} to{transform:none; opacity:1;}}
+  .grab{width:42px; height:5px; border-radius:3px; background:var(--line); margin:8px auto 14px;}
+  .sheet-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px;}
+  .sheet-head .d{font-family:'Fraunces',serif; font-size:1.3rem; font-weight:500;}
+  .sheet-head .dow2{font-size:.8rem; color:var(--muted);}
+
+  /* weight hero in sheet */
+  .whero{display:flex; align-items:flex-end; gap:14px; margin-bottom:6px;}
+  .whero .winput{flex:1;}
+  .whero input{font-family:'Fraunces',serif; font-size:1.6rem; text-align:center; padding:10px;}
+  .bmibox{text-align:center; min-width:92px; background:var(--surface-2); border-radius:13px; padding:8px 6px;}
+  .bmibox .v{font-family:'Fraunces',serif; font-size:1.4rem; font-weight:600; line-height:1;}
+  .bmibox .l{font-size:.62rem; color:var(--muted); letter-spacing:.06em;}
+  .bmibox .cat{font-size:.66rem; font-weight:700; margin-top:2px;}
+
+  /* training rows */
+  .tr-row{background:var(--surface-2); border-radius:13px; padding:10px 10px 8px; margin-bottom:8px;}
+  .tr-row-top{display:flex; gap:8px; align-items:center; margin-bottom:7px;}
+  .tr-row-top input.nm{flex:1; background:#fff;}
+  .tr-del{flex:0 0 34px; height:42px; border:none; background:var(--rose-soft); color:var(--rose);
+          border-radius:10px; font-size:1.1rem;}
+  .tr-row-bot{display:flex; gap:7px; align-items:center;}
+  .tr-row-bot input{flex:1; text-align:center; background:#fff;}
+  .tr-row-bot select{flex:0 0 58px; padding:11px 4px; background:#fff;}
+  .tr-unit-lbl{font-size:.72rem; color:var(--muted); white-space:nowrap; align-self:center;}
+  .tr-sep{font-size:.82rem; color:var(--line); align-self:center;}
+
+  /* meal toggle */
+  .mtoggle{display:flex; gap:10px; margin-bottom:10px;}
+  .mtoggle button{flex:1; border:1.5px solid var(--line); background:var(--surface-2); border-radius:14px;
+                  padding:14px 8px; font-family:inherit; font-weight:700; font-size:.9rem; color:var(--muted);
+                  display:flex; flex-direction:column; align-items:center; gap:3px;}
+  .mtoggle button .ic{font-size:1.4rem;}
+  .mtoggle button.on.good{border-color:var(--primary); background:var(--primary-soft); color:var(--primary-d);}
+  .mtoggle button.on.bad{border-color:var(--rose); background:var(--rose-soft); color:var(--rose);}
+
+  /* weekly */
+  .week-card{display:flex; gap:13px; align-items:center;}
+  .week-thumbs{display:flex; gap:6px; flex:0 0 auto;}
+  .week-thumb{width:52px; height:66px; object-fit:cover; border-radius:10px; background:var(--surface-2); display:block;}
+  .week-thumb-ph{width:52px; height:66px; border-radius:10px; background:var(--surface-2); display:grid; place-items:center; color:var(--line); font-size:1.1rem;}
+  .week-card .wi .dt{font-family:'Fraunces',serif; font-weight:500;}
+  .week-card .wi .ws{color:var(--muted); font-size:.85rem;}
+  /* photo slots in sheet */
+  .photo-slots{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;}
+  .photo-slot{display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .photo-slot .slot-label{font-size:.72rem; font-weight:700; color:var(--muted); letter-spacing:.06em; text-transform:uppercase;}
+  .photo-slot .slot-img{width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:14px; background:var(--surface-2); display:block;}
+  .photo-slot .slot-ph{width:100%; aspect-ratio:3/4; border-radius:14px; background:var(--surface-2); display:grid; place-items:center; color:var(--line); font-size:2rem;}
+  .photo-slot .pick-btn{width:100%; border:1.5px dashed var(--line); background:transparent; border-radius:11px; padding:9px 6px; font-family:inherit; font-size:.75rem; color:var(--muted); font-weight:600; line-height:1.4; text-align:center;}
+  .photo-slot .pick-btn:active{background:var(--surface-2);}
+  .cmp-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .cmp-grid img{width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:14px; background:var(--surface-2); display:block;}
+  .cmp-grid select{margin-top:8px; padding:8px; font-size:.82rem;}
+  .cmp-tag{display:inline-block; font-size:.68rem; font-weight:700; padding:2px 10px; border-radius:20px; margin-bottom:6px;}
+  .cmp-tag.before{background:var(--surface-2); color:var(--muted);}
+  .cmp-tag.after{background:var(--primary-soft); color:var(--primary-d);}
+  .cmp-stat{display:flex; align-items:center; justify-content:space-between; padding:6px 0;}
+  .cmp-stat + .cmp-stat{border-top:1px solid var(--line);}
+  .cmp-stat span{color:var(--muted); font-size:.85rem;}
+  .cmp-stat b{font-family:'Fraunces',serif; font-weight:500;}
+  .cmp-stat em{font-style:normal; font-size:.82rem; font-weight:700; padding:1px 7px; border-radius:12px; margin-left:4px;}
+  .cmp-stat em.good{background:var(--primary-soft); color:var(--primary-d);}
+  .cmp-stat em.bad{background:var(--rose-soft); color:var(--rose);}
+
+  /* charts */
+  .chart-wrap{padding:6px 2px 0;}
+  .chart-wrap svg{width:100%; height:auto; display:block;}
+  .ctitle{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:2px;}
+  .ctitle .nm{font-weight:700; font-size:.95rem;}
+  .ctitle .lt{font-family:'Fraunces',serif; font-size:1.1rem; color:var(--primary-d); font-weight:600;}
+  .empty-note{text-align:center; color:var(--muted); padding:26px 10px; font-size:.88rem;}
+
+  /* bottom nav */
+  .nav{position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px;
+       background:rgba(255,255,255,.92); backdrop-filter:blur(12px); border-top:1px solid var(--line);
+       display:grid; grid-template-columns:repeat(4,1fr); z-index:30; padding-bottom:env(safe-area-inset-bottom);}
+  .nav button{border:none; background:none; padding:9px 0 11px; font-family:inherit; color:var(--muted);
+              display:flex; flex-direction:column; align-items:center; gap:3px; font-size:.66rem; font-weight:600;}
+  .nav button .ni{font-size:1.25rem; line-height:1;}
+  .nav button.on{color:var(--primary-d);}
+  .pill{display:inline-block; padding:3px 9px; border-radius:20px; font-size:.7rem; font-weight:700;}
+
+  .toast{position:fixed; bottom:96px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff;
+         padding:11px 18px; border-radius:30px; font-size:.85rem; z-index:60; box-shadow:var(--shadow);
+         opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+  .hint{font-size:.78rem; color:var(--muted); margin:2px 0 12px;}
+  .streak{display:flex; align-items:center; gap:10px; background:linear-gradient(135deg,#fff3e3,var(--primary-soft));
+          border-radius:16px; padding:11px 15px; margin-bottom:14px; box-shadow:var(--shadow);}
+  .streak .fire{font-size:1.5rem;} .streak b{font-family:'Fraunces',serif; font-size:1.15rem;}
+  .streak div{line-height:1.25;} .streak-sub{margin-left:auto; font-size:.72rem; color:var(--primary-d); font-weight:600;}
+  .legend{display:flex; gap:14px; justify-content:flex-end; margin-top:4px; font-size:.7rem; color:var(--muted);}
+  .legend span{display:flex; align-items:center; gap:5px;}
+  .legend i{width:14px; height:0; border-top-width:2.4px; border-top-style:solid; display:inline-block;}
+  .warn{background:var(--rose-soft); color:#9a4b4b; border-radius:14px; padding:11px 14px; margin-bottom:14px; font-size:.82rem; line-height:1.5;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="overlay" id="overlay"></div>
+<div class="toast" id="toast"></div>
+<nav class="nav" id="nav"></nav>
+
+<script>
+/* ---------- storage: choose a backend that truly persists across sessions ---------- */
+const hasCloud = typeof window!=='undefined' && window.storage && window.storage.get && window.storage.set;
+
+/* IndexedDB key-value store (reliable inside app webviews) */
+const idb=(()=>{
+  let p=null;
+  function open(){ if(p) return p; p=new Promise((res,rej)=>{ try{
+    const r=indexedDB.open('karada-nikki',1);
+    r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('kv'); }catch(e){} };
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error||new Error('idb'));
+  }catch(e){ rej(e); } }); return p; }
+  return {
+    async get(k){ const db=await open(); return new Promise(res=>{ const rq=db.transaction('kv').objectStore('kv').get(k); rq.onsuccess=()=>res(rq.result==null?null:rq.result); rq.onerror=()=>res(null); }); },
+    async set(k,v){ const db=await open(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(true); t.onerror=()=>rej(t.error); }); },
+    async del(k){ const db=await open(); return new Promise(res=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete=()=>res(); t.onerror=()=>res(); }); },
+  };
+})();
+
+/* window.storage with adaptive call form (some clients throw an error yet still persist) */
+let cloudSetFn=null;
+async function cloudGet(k){
+  try{ const r=await window.storage.get(k,false); if(r&&r.value!==undefined) return r.value; if(typeof r==='string') return r; return null; }
+  catch(e){ try{ const r=await window.storage.get(k); return (r&&r.value!==undefined)?r.value:null; }catch(_){ return null; } }
+}
+async function cloudProbe(){ /* returns 'clean' | 'dirty' | false */
+  if(!hasCloud) return false;
+  const token='t'+Date.now();
+  const forms=[ (k,v)=>window.storage.set(k,v), (k,v)=>window.storage.set(k,v,false), (k,v)=>window.storage.set(k,v,{shared:false}) ];
+  let dirty=null;
+  for(const f of forms){
+    let threw=false;
+    try{ await f('__probe',token); }catch(e){ threw=true; }
+    let got=null; try{ got=await cloudGet('__probe'); }catch(e){}
+    if(got===token){
+      if(!threw){ cloudSetFn=f; try{await window.storage.delete('__probe',false);}catch(_){} return 'clean'; }
+      if(!dirty) dirty=(k,v)=>{ try{ return Promise.resolve(f(k,v)).catch(()=>true); }catch(e){ return Promise.resolve(true); } };
+    }
+  }
+  if(dirty){ cloudSetFn=dirty; try{await window.storage.delete('__probe',false);}catch(_){} return 'dirty'; }
+  return false;
+}
+
+const mem={};
+const backends={
+  cloud:{ get:cloudGet, set:(k,v)=>cloudSetFn(k,v), del:async(k)=>{ try{await window.storage.delete(k,false);}catch(e){ try{await window.storage.delete(k);}catch(_){}} } },
+  idb:  idb,
+  ls:   { get:(k)=>localStorage.getItem(k), set:(k,v)=>localStorage.setItem(k,v), del:(k)=>localStorage.removeItem(k) },
+  mem:  { get:(k)=> (k in mem)?mem[k]:null, set:(k,v)=>{ mem[k]=v; }, del:(k)=>{ delete mem[k]; } },
+};
+let STORE='mem';
+async function pickStore(){
+  const cloud=await cloudProbe();                 // prefer a clean window.storage
+  if(cloud==='clean'){ STORE='cloud'; return; }
+  try{ if(typeof indexedDB!=='undefined'){ await idb.set('__probe','1'); const v=await idb.get('__probe'); await idb.del('__probe'); if(v==='1'){ STORE='idb'; return; } } }catch(e){}
+  try{ localStorage.setItem('__probe','1'); if(localStorage.getItem('__probe')==='1'){ localStorage.removeItem('__probe'); STORE='ls'; return; } }catch(e){}
+  if(cloud==='dirty'){ STORE='cloud'; return; }    // persists, but logs a harmless error
+  STORE='mem';
+}
+const DB={
+  async get(k){ try{ return await backends[STORE].get(k); }catch(e){ return null; } },
+  async set(k,v){ try{ await backends[STORE].set(k,v); return true; }catch(e){ try{ backends.mem.set(k,v); }catch(_){} return false; } },
+  async del(k){ try{ await backends[STORE].del(k); }catch(e){} },
+};
+
+
+/* ---------- state ---------- */
+let S = { profile:null, days:{}, weeks:{}, view:'calendar', cal:new Date(), photoCache:{} };
+
+const J = (s,d)=>{ try{return s?JSON.parse(s):d;}catch(e){return d;} };
+const $ = (id)=>document.getElementById(id);
+const app=$('app'), overlay=$('overlay'), nav=$('nav');
+
+/* ---------- date utils ---------- */
+const WD=['日','月','火','水','木','金','土'];
+function ymd(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function parseYmd(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function todayStr(){return ymd(new Date());}
+function fmtJp(s){const d=parseYmd(s);return `${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`;}
+
+/* ---------- bmi / comments ---------- */
+function bmiOf(w){ if(!S.profile||!S.profile.height||!w) return null; const h=S.profile.height/100; return w/(h*h); }
+function bmiCat(b){ if(b==null)return null; if(b<18.5)return {t:'低体重',c:'#5b8fb0'}; if(b<25)return {t:'標準',c:'var(--primary)'}; if(b<30)return {t:'やや高め',c:'var(--accent)'}; return {t:'高め',c:'var(--rose)'}; }
+function weightSeries(){
+  return Object.values(S.days).filter(d=>d.weight).map(d=>({date:d.date,v:+d.weight})).sort((a,b)=>a.date<b.date?-1:1);
+}
+function makeComments(date){
+  const p=S.profile; if(!p) return ['設定で身長・年齢・性別を登録すると、コメントが表示されます。'];
+  const rec=S.days[date]; const w=rec&&rec.weight?+rec.weight:null; const out=[];
+  if(!w){ out.push('今日の体重を記録すると、これまでとの比較コメントが表示されます。'); return out; }
+  const bmi=bmiOf(w); const h=p.height/100; const upper=24.9*h*h;
+  if(bmi<18.5) out.push(`BMIは ${bmi.toFixed(1)}。健康的とされる範囲（18.5〜25）を下回っています。これ以上の減量は無理をせず、体調を最優先にしてください。`);
+  else if(bmi<25) out.push(`BMIは ${bmi.toFixed(1)}。健康的とされる範囲（18.5〜25）に収まっています。いまの調子を保っていきましょう。`);
+  else if(bmi<30){ out.push(`BMIは ${bmi.toFixed(1)}。健康的な上限の体重まで、あと約 ${(w-upper).toFixed(1)}kg です。あせらず続けていきましょう。`); }
+  else out.push(`BMIは ${bmi.toFixed(1)}。まずは小さな一歩から。急がず長く続けることが何よりの近道です。`);
+  const ser=weightSeries(); const prev=ser.filter(s=>s.date<date);
+  if(prev.length){
+    const diff=w-prev[prev.length-1].v;
+    if(Math.abs(diff)<0.1) out.push('前回の記録からほぼ変化なし。しっかり維持できています。');
+    else if(diff<0) out.push(`前回の記録から ${Math.abs(diff).toFixed(1)}kg 減りました。いい流れです。`);
+    else out.push(`前回より ${diff.toFixed(1)}kg。体重は1日でも数%揺れるので、気にしすぎなくて大丈夫。`);
+  }
+  if(ser.length>=4){ const avg=ser.reduce((a,b)=>a+b.v,0)/ser.length; if(w-avg<-0.3) out.push(`これまでの平均より ${Math.abs(w-avg).toFixed(1)}kg 軽い状態です。`); }
+  if(p.goal){ const d=w-(+p.goal); if(d>0.1) out.push(`目標体重まで、あと ${d.toFixed(1)}kg。`); else out.push('目標体重を達成しています。本当にお疲れさまでした。'); }
+  if(rec&&rec.regret) out.push('食べ過ぎを記録していますね。完璧じゃなくて大丈夫。気づけたことが大きな一歩です。');
+  return out.slice(0,3);
+}
+
+/* ---------- streak ---------- */
+function streak(){
+  const has=(d)=>{ const r=S.days[ymd(d)]; return r&&r.weight; };
+  const t=new Date(); t.setHours(0,0,0,0);
+  let start=new Date(t);
+  if(!has(start)){ start.setDate(start.getDate()-1); if(!has(start)) return 0; }
+  let n=0; const cur=new Date(start);
+  while(has(cur)){ n++; cur.setDate(cur.getDate()-1); }
+  return n;
+}
+/* ---------- moving average (7-day) ---------- */
+function movingAvg(series){ // series: [{date, v}] sorted asc -> [{x, y}]
+  return series.map((p,i)=>{
+    const end=parseYmd(p.date).getTime(), start=end-6*86400000;
+    const win=series.filter(q=>{const t=parseYmd(q.date).getTime(); return t>=start && t<=end;});
+    const avg=win.reduce((a,b)=>a+b.v,0)/win.length;
+    return {x:end, y:+avg.toFixed(2)};
+  });
+}
+
+/* ---------- load ---------- */
+async function load(){
+  await pickStore();
+  S.profile=J(await DB.get('profile'),null);
+  S.days=J(await DB.get('days'),{});
+  S.weeks=J(await DB.get('weeks'),{});
+  if(!S.profile){ S.view='profile'; }
+  render();
+  scheduleReminder();
+}
+async function saveDays(){ await DB.set('days', JSON.stringify(S.days)); }
+async function saveWeeks(){ await DB.set('weeks', JSON.stringify(S.weeks)); }
+
+/* ---------- toast ---------- */
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1700); }
+
+/* ================= RENDER ================= */
+function render(){ nav.innerHTML=navHtml(); ({calendar:vCalendar,graphs:vGraphs,weekly:vWeekly,profile:vProfile}[S.view]||vCalendar)(); }
+
+function navHtml(){
+  const items=[['calendar','📅','カレンダー'],['graphs','📈','グラフ'],['weekly','📷','週の記録'],['profile','⚙️','設定']];
+  return items.map(([k,i,l])=>`<button onclick="go('${k}')" class="${S.view===k?'on':''}"><span class="ni">${i}</span>${l}</button>`).join('');
+}
+window.go=(v)=>{ S.view=v; render(); window.scrollTo(0,0); };
+
+/* ---------- Calendar ---------- */
+function vCalendar(){
+  const c=S.cal, y=c.getFullYear(), m=c.getMonth();
+  const first=new Date(y,m,1), start=first.getDay(), dim=new Date(y,m+1,0).getDate();
+  const tStr=todayStr();
+  let cells='';
+  for(let i=0;i<start;i++) cells+=`<div class="cell empty"></div>`;
+  for(let d=1;d<=dim;d++){
+    const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const r=S.days[ds]; const fut=ds>tStr;
+    let marks=''; if(r){ if(r.training&&r.training.length) marks+='<span class="dot tr"></span>'; if(r.regret) marks+='<span class="dot rg"></span>'; }
+    cells+=`<div class="cell ${r&&r.weight?'logged':''} ${ds===tStr?'today':''} ${fut?'future':''}" ${fut?'':`onclick="openDay('${ds}')"`}>
+      <span class="dn">${d}</span>
+      ${r&&r.weight?`<span class="wt">${(+r.weight).toFixed(1)}</span>`:`<span class="wt" style="visibility:hidden">0</span>`}
+      <span class="marks">${marks}</span></div>`;
+  }
+  const logged=Object.values(S.days).filter(d=>d.weight).length;
+  const st=streak();
+  app.innerHTML=`<div class="screen">
+    <div class="topbar"><h1>からだ日記</h1><span class="sub">${logged}日ぶん 記録ずみ</span></div>
+    ${st>=1?`<div class="streak"><span class="fire">🔥</span><div><b>${st}日</b> 連続で記録中</div><span class="streak-sub">${st>=7?'すばらしい習慣！':'この調子で続けよう'}</span></div>`:''}
+    ${STORE==='mem'?`<div class="warn">⚠️ この端末では記録を保存できない設定のようです。アプリを閉じると消えてしまう可能性があります。設定の「バックアップを書き出す」で控えを取っておくことをおすすめします。</div>`:''}
+    <div class="card">
+      <div class="cal-head">
+        <button class="icon-btn" onclick="shiftMonth(-1)">‹</button>
+        <span class="cal-title">${y}年 ${m+1}月</span>
+        <button class="icon-btn" onclick="shiftMonth(1)">›</button>
+      </div>
+      <div class="dow">${WD.map(w=>`<span>${w}</span>`).join('')}</div>
+      <div class="grid">${cells}</div>
+    </div>
+    <button class="btn" style="margin-top:14px" onclick="openDay('${tStr}')">＋ 今日を記録する</button>
+    <p class="hint" style="text-align:center; margin-top:10px">日付をタップすると、その日の体重・運動・食事を記録できます。<br>
+      <span style="color:var(--accent)">●</span> 運動あり　<span style="color:var(--rose)">●</span> 食べ過ぎを記録</p>
+  </div>`;
+}
+window.shiftMonth=(n)=>{ S.cal=new Date(S.cal.getFullYear(),S.cal.getMonth()+n,1); render(); };
+
+/* ---------- Day sheet ---------- */
+let draft=null, draftDate=null;
+window.openDay=(ds)=>{
+  draftDate=ds;
+  const r=S.days[ds]||{};
+  draft={ weight:r.weight||'', training:(r.training||[]).map(t=>({...t})), regret:r.regret||false, regretReason:r.regretReason||'', regretFood:r.regretFood||'', note:r.note||'' };
+  renderSheet(); overlay.classList.add('open'); document.body.style.overflow='hidden';
+};
+function closeSheet(){ overlay.classList.remove('open'); document.body.style.overflow=''; }
+overlay.addEventListener('click',e=>{ if(e.target===overlay) closeSheet(); });
+
+function renderSheet(){
+  const d=parseYmd(draftDate);
+  const bmi=bmiOf(+draft.weight); const cat=bmiCat(bmi);
+  const trRows=draft.training.map((t,i)=>`
+    <div class="tr-row">
+      <div class="tr-row-top">
+        <input class="nm" type="text" placeholder="種目（例：ベンチプレス）" value="${esc(t.name)}" oninput="trEdit(${i},'name',this.value)">
+        <button class="tr-del" onclick="trDel(${i})">×</button>
+      </div>
+      <div class="tr-row-bot">
+        <input type="number" inputmode="numeric" placeholder="回数" value="${t.count??''}" oninput="trEdit(${i},'count',this.value)">
+        <select onchange="trEdit(${i},'unit',this.value)">
+          <option value="回" ${t.unit!=='分'?'selected':''}>回</option>
+          <option value="分" ${t.unit==='分'?'selected':''}>分</option>
+        </select>
+        <span class="tr-sep">／</span>
+        <input type="number" inputmode="decimal" step="0.5" placeholder="負荷 kg" value="${t.load??''}" oninput="trEdit(${i},'load',this.value)">
+        <span class="tr-unit-lbl">kg</span>
+      </div>
+    </div>`).join('');
+  overlay.innerHTML=`<div class="sheet" onclick="event.stopPropagation()">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <span class="d">${d.getMonth()+1}月${d.getDate()}日</span>
+      <span class="dow2">${WD[d.getDay()]}曜日 ${draftDate===todayStr()?'・今日':''}</span>
+    </div>
+
+    <div class="comment" style="margin-bottom:14px">
+      <div class="ttl">きょうのひとこと</div>
+      ${makeComments(draftDate).map(c=>`<p>${c}</p>`).join('')}
+    </div>
+
+    <div class="card">
+      <span class="eyebrow">体重 / BMI</span>
+      <div class="whero" style="margin-top:8px">
+        <div class="winput"><input type="number" inputmode="decimal" step="0.1" placeholder="0.0" value="${draft.weight}" oninput="setWeight(this.value)"> </div>
+        <div class="bmibox">
+          <div class="l">BMI</div>
+          <div class="v">${bmi?bmi.toFixed(1):'—'}</div>
+          <div class="cat" style="color:${cat?cat.c:'var(--muted)'}">${cat?cat.t:'体重を入力'}</div>
+        </div>
+      </div>
+      <p class="hint" style="margin:6px 0 0">単位は kg。身長 ${S.profile?S.profile.height+'cm':'未登録'} をもとにBMIを自動計算します。</p>
+    </div>
+
+    <div class="card">
+      <span class="eyebrow">トレーニング</span>
+      <div style="margin-top:10px">${trRows||'<p class="hint" style="margin:0 0 8px">種目・回数（または分数）・負荷の重さを記録できます。</p>'}</div>
+      <button class="btn ghost sm" onclick="trAdd()" style="margin-top:4px">＋ 種目を追加</button>
+    </div>
+
+    <div class="card">
+      <span class="eyebrow">食事</span>
+      <p class="hint" style="margin:6px 0 10px">食べ過ぎて後悔した日だけ、かんたんに残しておきましょう。</p>
+      <div class="mtoggle">
+        <button class="good ${draft.regret===false?'on':''}" onclick="setRegret(false)"><span class="ic">○</span>後悔なし</button>
+        <button class="bad ${draft.regret===true?'on':''}" onclick="setRegret(true)"><span class="ic">✕</span>後悔あり</button>
+      </div>
+      ${draft.regret?`
+        <label class="fld"><span class="lab">なぜ食べ過ぎてしまった？</span>
+          <textarea placeholder="例：仕事のストレス / 飲み会の流れ / 寝不足で…" oninput="draft.regretReason=this.value">${esc(draft.regretReason)}</textarea></label>
+        <label class="fld" style="margin-bottom:0"><span class="lab">何を食べてしまった？</span>
+          <textarea placeholder="例：スナック菓子1袋、〆のラーメン…" oninput="draft.regretFood=this.value">${esc(draft.regretFood)}</textarea></label>
+      `:''}
+    </div>
+
+    <div class="card">
+      <label class="fld" style="margin-bottom:0"><span class="lab">ひとことメモ（任意）</span>
+        <textarea placeholder="体調や気づきなど、自由に" oninput="draft.note=this.value">${esc(draft.note)}</textarea></label>
+    </div>
+
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost" onclick="delDay()" style="flex:0 0 38%; color:var(--rose)">削除</button>
+      <button class="btn" onclick="saveDay()">保存する</button>
+    </div>
+    <button class="btn line" onclick="closeSheet()" style="margin-top:6px">閉じる</button>
+  </div>`;
+}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+window.setWeight=(v)=>{ draft.weight=v; const bmi=bmiOf(+v); const cat=bmiCat(bmi);
+  const box=overlay.querySelector('.bmibox'); if(box){ box.querySelector('.v').textContent=bmi?bmi.toFixed(1):'—';
+  const c=box.querySelector('.cat'); c.textContent=cat?cat.t:'体重を入力'; c.style.color=cat?cat.c:'var(--muted)'; }
+  const cb=overlay.querySelector('.comment'); if(cb){ cb.innerHTML='<div class="ttl">きょうのひとこと</div>'+makeComments(draftDate).map(c=>`<p>${c}</p>`).join(''); }
+};
+window.trAdd=()=>{ draft.training.push({name:'',count:'',unit:'回',load:''}); renderSheet(); };
+window.trEdit=(i,k,v)=>{ draft.training[i][k]=v; };
+window.trDel=(i)=>{ draft.training.splice(i,1); renderSheet(); };
+window.setRegret=(b)=>{ draft.regret=b; renderSheet(); };
+window.saveDay=async()=>{
+  const rec={ date:draftDate, weight:draft.weight?+draft.weight:'', training:draft.training.filter(t=>t.name&&t.count), regret:draft.regret, regretReason:draft.regret?draft.regretReason:'', regretFood:draft.regret?draft.regretFood:'', note:draft.note };
+  const empty=!rec.weight && !rec.training.length && !rec.regret && !rec.note;
+  if(empty) delete S.days[draftDate]; else S.days[draftDate]=rec;
+  await saveDays(); closeSheet(); render(); toast('保存しました');
+};
+window.delDay=async()=>{ delete S.days[draftDate]; await saveDays(); closeSheet(); render(); toast('削除しました'); };
+
+/* ---------- Graphs ---------- */
+let gRange='all';
+function vGraphs(){
+  const days=Object.values(S.days).filter(d=>d.weight).sort((a,b)=>a.date<b.date?-1:1);
+  const weeks=Object.values(S.weeks).filter(w=>w.waist).sort((a,b)=>a.date<b.date?-1:1);
+  const cut=rangeCut(gRange);
+  const wPts=days.filter(d=>d.date>=cut).map(d=>({x:parseYmd(d.date).getTime(),y:+d.weight}));
+  const wMA=movingAvg(days.map(d=>({date:d.date,v:+d.weight}))).filter(p=>p.x>=parseYmd(cut).getTime());
+  const bPts=days.filter(d=>d.date>=cut).map(d=>({x:parseYmd(d.date).getTime(),y:+bmiOf(+d.weight).toFixed(2)}));
+  const waPts=weeks.filter(d=>d.date>=cut).map(d=>({x:parseYmd(d.date).getTime(),y:+d.waist}));
+  app.innerHTML=`<div class="screen">
+    <div class="topbar"><h1>グラフ</h1><span class="sub">変化を振り返る</span></div>
+    <div class="seg" style="margin-bottom:14px">
+      ${[['1m','1ヶ月'],['3m','3ヶ月'],['all','全期間']].map(([k,l])=>`<button class="${gRange===k?'on':''}" onclick="setRange('${k}')">${l}</button>`).join('')}
+    </div>
+    ${chartCard('体重','kg',wPts,'var(--primary)',{overlay:wMA, overlayColor:'#c98a3a', overlayLabel:'7日平均', mainLabel:'日々の体重'})}
+    ${chartCard('BMI','',bPts,'var(--accent)')}
+    ${chartCard('ウエスト','cm',waPts,'#5b8fb0')}
+  </div>`;
+}
+window.setRange=(r)=>{ gRange=r; vGraphs(); };
+function rangeCut(r){ if(r==='all')return '0000'; const d=new Date(); d.setMonth(d.getMonth()-(r==='1m'?1:3)); return ymd(d); }
+function chartCard(name,unit,pts,color,opts){
+  opts=opts||{};
+  const last=pts.length?pts[pts.length-1].y:null;
+  const legend=(opts.overlay&&opts.overlay.length>=2)?`<div class="legend">
+      <span><i style="border-color:${color}"></i>${opts.mainLabel||name}</span>
+      <span><i style="border-color:${opts.overlayColor}; border-top-style:dashed"></i>${opts.overlayLabel}</span></div>`:'';
+  return `<div class="card">
+    <div class="ctitle"><span class="nm">${name}</span><span class="lt">${last!=null?last+(unit?' '+unit:''):'—'}</span></div>
+    <div class="chart-wrap">${pts.length>=2?svgChart(pts,color,unit,opts):`<div class="empty-note">${pts.length===1?'記録が1つだけです。もう少したまるとグラフになります。':'まだ記録がありません。'}</div>`}</div>
+    ${legend}
+  </div>`;
+}
+function svgChart(pts,color,unit,opts){
+  opts=opts||{}; const ov=(opts.overlay&&opts.overlay.length>=2)?opts.overlay:null;
+  const W=440,H=170,pad={l:34,r:14,t:14,b:24};
+  const allX=pts.map(p=>p.x).concat(ov?ov.map(p=>p.x):[]);
+  const allY=pts.map(p=>p.y).concat(ov?ov.map(p=>p.y):[]);
+  let minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...allY),maxY=Math.max(...allY);
+  if(minX===maxX){minX-=86400000;maxX+=86400000;} const padY=(maxY-minY)*0.15||1; minY-=padY; maxY+=padY;
+  const X=x=>pad.l+(x-minX)/(maxX-minX)*(W-pad.l-pad.r);
+  const Y=y=>H-pad.b-(y-minY)/(maxY-minY)*(H-pad.t-pad.b);
+  const line=pts.map((p,i)=>`${i?'L':'M'}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)}`).join(' ');
+  const area=`${line} L${X(pts[pts.length-1].x).toFixed(1)} ${H-pad.b} L${X(pts[0].x).toFixed(1)} ${H-pad.b} Z`;
+  const ovPath=ov?ov.map((p,i)=>`${i?'L':'M'}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)}`).join(' '):'';
+  let grid=''; for(let i=0;i<=2;i++){ const v=minY+(maxY-minY)*i/2; const yy=Y(v); grid+=`<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="var(--line)" stroke-width="1"/><text x="${pad.l-6}" y="${yy+3}" text-anchor="end" font-size="9" fill="var(--muted)">${v.toFixed(unit==='kg'||unit===''?1:0)}</text>`; }
+  const fL=parseYmd(ymd(new Date(minX))), fR=new Date(maxX);
+  const xlabL=`${fL.getMonth()+1}/${fL.getDate()}`, xlabR=`${fR.getMonth()+1}/${fR.getDate()}`;
+  const dots=pts.map(p=>`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="2.6" fill="#fff" stroke="${color}" stroke-width="1.6"/>`).join('');
+  const lp=pts[pts.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    <defs><linearGradient id="g${color.replace(/[^a-z]/gi,'')}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${color}" stop-opacity="0.22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    ${grid}
+    <path d="${area}" fill="url(#g${color.replace(/[^a-z]/gi,'')})"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    ${ov?`<path d="${ovPath}" fill="none" stroke="${opts.overlayColor}" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>`:''}
+    ${dots}
+    <circle cx="${X(lp.x).toFixed(1)}" cy="${Y(lp.y).toFixed(1)}" r="4" fill="${color}"/>
+    <text x="${pad.l}" y="${H-7}" font-size="9" fill="var(--muted)">${xlabL}</text>
+    <text x="${W-pad.r}" y="${H-7}" text-anchor="end" font-size="9" fill="var(--muted)">${xlabR}</text>
+  </svg>`;
+}
+
+/* ---------- Weekly (photo + waist) ---------- */
+function vWeekly(){
+  const weeks=Object.values(S.weeks).sort((a,b)=>a.date<b.date?1:-1);
+  const photoWeeks=weeks.filter(w=>w.hasPhotoFront||w.hasPhotoSide||w.hasPhoto);
+  app.innerHTML=`<div class="screen">
+    <div class="topbar"><h1>週の記録</h1><span class="sub">週1回の見直し</span></div>
+    <button class="btn" onclick="openWeek()">＋ 今週の写真・ウエストを追加</button>
+    ${photoWeeks.length>=2?`<button class="btn ghost" style="margin-top:8px" onclick="openCompare()">↔ ビフォー / アフターを比較</button>`:''}
+    <p class="hint" style="text-align:center;margin-top:10px">正面と横から1枚ずつ、ウエスト（cm）を記録できます。アルバムの写真も登録できます。</p>
+    <div style="margin-top:6px">
+    ${weeks.length?weeks.map(w=>`
+      <div class="card week-card" onclick="openWeek('${w.date}')">
+        <div class="week-thumbs">
+          ${(w.hasPhotoFront||w.hasPhoto)?`<img class="week-thumb" id="thumbF-${w.date}" src="" alt="正面">`:`<div class="week-thumb-ph">正</div>`}
+          ${w.hasPhotoSide?`<img class="week-thumb" id="thumbS-${w.date}" src="" alt="横">`:`<div class="week-thumb-ph">横</div>`}
+        </div>
+        <div class="wi">
+          <div class="dt">${fmtJp(w.date)}</div>
+          <div class="ws">${w.waist?'ウエスト '+w.waist+' cm':'ウエスト未記録'}</div>
+        </div>
+      </div>`).join(''):'<div class="card"><div class="empty-note">まだ記録がありません。<br>最初の1枚を残してみましょう。</div></div>'}
+    </div>
+  </div>`;
+  weeks.forEach(async w=>{
+    if(w.hasPhotoFront||w.hasPhoto){ const src=await getPhoto(w.date,false); const el=$('thumbF-'+w.date); if(el&&src) el.src=src; }
+    if(w.hasPhotoSide){ const src=await getPhoto(w.date,true); const el=$('thumbS-'+w.date); if(el&&src) el.src=src; }
+  });
+}
+async function getPhoto(date,side){
+  const key=side?`side:${date}`:`front:${date}`;
+  if(S.photoCache[key]) return S.photoCache[key];
+  // try new key first
+  let p=await DB.get('photo:'+key);
+  // backward compat: old single-photo stored as 'photo:date'
+  if(!p && !side) p=await DB.get('photo:'+date);
+  if(p) S.photoCache[key]=p;
+  return p||null;
+}
+
+let wDraft=null, wDate=null;
+window.openWeek=async(date)=>{
+  wDate=date||todayStr();
+  const w=S.weeks[wDate]||{};
+  wDraft={
+    waist:w.waist||'',
+    front:null, existFront:(w.hasPhotoFront||w.hasPhoto)?await getPhoto(wDate,false):null,
+    side:null,  existSide:w.hasPhotoSide?await getPhoto(wDate,true):null,
+  };
+  renderWeekSheet(); overlay.classList.add('open'); document.body.style.overflow='hidden';
+};
+
+function photoSlot(which,label,newImg,existing){
+  const img=newImg||existing;
+  const id=`pfile-${which}`;
+  return `<div class="photo-slot">
+    <span class="slot-label">${label}</span>
+    ${img?`<img class="slot-img" id="slotImg-${which}" src="${img}" alt="${label}写真">`:`<div class="slot-ph" id="slotImg-${which}">＋</div>`}
+    <input id="${id}" type="file" accept="image/*" style="display:none" onchange="pickPhoto(this,'${which}')">
+    <button class="pick-btn" onclick="document.getElementById('${id}').click()">${img?'撮り直す・選び直す':'カメラ / アルバムから選ぶ'}</button>
+  </div>`;
+}
+
+function renderWeekSheet(){
+  const d=parseYmd(wDate);
+  overlay.innerHTML=`<div class="sheet" onclick="event.stopPropagation()">
+    <div class="grab"></div>
+    <div class="sheet-head"><span class="d">${d.getMonth()+1}月${d.getDate()}日</span><span class="dow2">週の記録</span></div>
+    <div class="card">
+      <span class="eyebrow">全身の写真</span>
+      <div class="photo-slots">
+        ${photoSlot('front','正面',wDraft.front,wDraft.existFront)}
+        ${photoSlot('side','横',wDraft.side,wDraft.existSide)}
+      </div>
+      <p class="hint" style="margin:10px 0 0">カメラで撮るか、アルバムから既存の写真を選べます。</p>
+    </div>
+    <div class="card">
+      <label class="fld" style="margin-bottom:0"><span class="lab">ウエスト（cm）</span>
+        <input type="number" inputmode="decimal" step="0.1" placeholder="0.0" value="${wDraft.waist}" oninput="wDraft.waist=this.value"></label>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost" onclick="delWeek()" style="flex:0 0 38%; color:var(--rose)">削除</button>
+      <button class="btn" onclick="saveWeek()">保存する</button>
+    </div>
+    <button class="btn line" onclick="closeSheet()" style="margin-top:6px">閉じる</button>
+  </div>`;
+}
+
+window.pickPhoto=async(input,which)=>{
+  const f=input.files[0]; if(!f) return;
+  toast('画像を処理中…');
+  const data=await compress(f);
+  wDraft[which]=data;
+  const el=$('slotImg-'+which);
+  if(el){ el.outerHTML=`<img class="slot-img" id="slotImg-${which}" src="${data}" alt="写真">`; }
+  // update button text
+  const btn=input.nextElementSibling||input.parentElement.querySelector('.pick-btn');
+  if(btn) btn.textContent='撮り直す・選び直す';
+};
+
+function compress(file,maxW=720,q=0.72){ return new Promise(res=>{ const img=new Image(); const url=URL.createObjectURL(file);
+  img.onload=()=>{ const s=Math.min(1,maxW/img.width); const w=img.width*s,h=img.height*s; const c=document.createElement('canvas'); c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); res(c.toDataURL('image/jpeg',q)); URL.revokeObjectURL(url); }; img.src=url; }); }
+
+window.saveWeek=async()=>{
+  const hasFront=!!(wDraft.front||wDraft.existFront);
+  const hasSide=!!(wDraft.side||wDraft.existSide);
+  if(!hasFront && !hasSide && !wDraft.waist){ toast('写真かウエストを入力してください'); return; }
+  if(wDraft.front){ await DB.set('photo:front:'+wDate, wDraft.front); S.photoCache['front:'+wDate]=wDraft.front; }
+  if(wDraft.side){  await DB.set('photo:side:'+wDate,  wDraft.side);  S.photoCache['side:'+wDate]=wDraft.side; }
+  S.weeks[wDate]={ date:wDate, waist:wDraft.waist?+wDraft.waist:'', hasPhotoFront:hasFront, hasPhotoSide:hasSide };
+  await saveWeeks(); closeSheet(); render(); toast('保存しました');
+};
+
+window.delWeek=async()=>{
+  delete S.weeks[wDate];
+  delete S.photoCache['front:'+wDate]; delete S.photoCache['side:'+wDate];
+  await DB.del('photo:front:'+wDate); await DB.del('photo:side:'+wDate);
+  await DB.del('photo:'+wDate); // 旧キーも削除
+  await saveWeeks(); closeSheet(); render(); toast('削除しました');
+};
+
+/* ---------- Before / After compare ---------- */
+let cmpA=null, cmpB=null, cmpSide=false;
+function weightNear(date){ const ser=weightSeries().filter(s=>s.date<=date); return ser.length?ser[ser.length-1].v:null; }
+window.openCompare=()=>{
+  const pw=Object.values(S.weeks).filter(w=>w.hasPhotoFront||w.hasPhotoSide||w.hasPhoto).sort((a,b)=>a.date<b.date?-1:1);
+  cmpA=pw[0].date; cmpB=pw[pw.length-1].date; cmpSide=false;
+  renderCompare(); overlay.classList.add('open'); document.body.style.overflow='hidden';
+};
+async function renderCompare(){
+  const pw=Object.values(S.weeks).filter(w=>w.hasPhotoFront||w.hasPhotoSide||w.hasPhoto).sort((a,b)=>a.date<b.date?-1:1);
+  const opt=(sel)=>pw.map(w=>`<option value="${w.date}" ${w.date===sel?'selected':''}>${fmtJp(w.date)}</option>`).join('');
+  const a=S.weeks[cmpA], b=S.weeks[cmpB];
+  const wA=weightNear(cmpA), wB=weightNear(cmpB);
+  const waistDiff=(a.waist&&b.waist)?(b.waist-a.waist):null;
+  const wDiff=(wA!=null&&wB!=null)?(wB-wA):null;
+  const days=Math.round((parseYmd(cmpB)-parseYmd(cmpA))/86400000);
+  overlay.innerHTML=`<div class="sheet" onclick="event.stopPropagation()">
+    <div class="grab"></div>
+    <div class="sheet-head"><span class="d">ビフォー / アフター</span><span class="dow2">${days>=0?days:'-'}日間の変化</span></div>
+    <div class="seg" style="margin-bottom:12px">
+      <button class="${!cmpSide?'on':''}" onclick="setCmpSide(false)">正面</button>
+      <button class="${cmpSide?'on':''}" onclick="setCmpSide(true)">横</button>
+    </div>
+    <div class="cmp-grid">
+      <div><div class="cmp-tag before">Before</div><img id="cmpImgA" src="" alt="Before">
+        <select onchange="setCmp('A',this.value)">${opt(cmpA)}</select></div>
+      <div><div class="cmp-tag after">After</div><img id="cmpImgB" src="" alt="After">
+        <select onchange="setCmp('B',this.value)">${opt(cmpB)}</select></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="cmp-stat"><span>ウエスト</span><b>${a.waist?a.waist+'cm':'—'} → ${b.waist?b.waist+'cm':'—'}${waistDiff!=null?` <em class="${waistDiff<=0?'good':'bad'}">${waistDiff>0?'+':''}${waistDiff.toFixed(1)}cm</em>`:''}</b></div>
+      <div class="cmp-stat"><span>体重</span><b>${wA!=null?wA+'kg':'—'} → ${wB!=null?wB+'kg':'—'}${wDiff!=null?` <em class="${wDiff<=0?'good':'bad'}">${wDiff>0?'+':''}${wDiff.toFixed(1)}kg</em>`:''}</b></div>
+    </div>
+    <p class="hint" style="text-align:center;margin-top:6px">体重は各日付の直近の記録を表示しています。</p>
+    <button class="btn line" onclick="closeSheet()" style="margin-top:6px">閉じる</button>
+  </div>`;
+  const [ia, ib] = await Promise.all([getPhoto(cmpA,cmpSide), getPhoto(cmpB,cmpSide)]);
+  if($('cmpImgA')&&ia) $('cmpImgA').src=ia; if($('cmpImgB')&&ib) $('cmpImgB').src=ib;
+}
+window.setCmp=(which,date)=>{ if(which==='A')cmpA=date; else cmpB=date; renderCompare(); };
+window.setCmpSide=(s)=>{ cmpSide=s; renderCompare(); };
+
+/* ---------- Profile ---------- */
+function vProfile(){
+  const p=S.profile||{}; const onboard=!S.profile; gPick=p.gender||'female';
+  app.innerHTML=`<div class="screen">
+    <div class="topbar"><h1>${onboard?'はじめに':'設定'}</h1><span class="sub">基礎情報</span></div>
+    ${onboard?'<div class="comment" style="margin-bottom:14px"><div class="ttl">ようこそ</div><p>身長・年齢・性別を登録すると、毎日の記録に合わせたコメントが表示されます。あとからいつでも変更できます。</p></div>':''}
+    <div class="card">
+      <label class="fld"><span class="lab">身長（cm）</span>
+        <input id="p-h" type="number" inputmode="decimal" step="0.1" placeholder="例：165" value="${p.height||''}"></label>
+      <label class="fld"><span class="lab">年齢</span>
+        <input id="p-a" type="number" inputmode="numeric" placeholder="例：30" value="${p.age||''}"></label>
+      <label class="fld"><span class="lab">性別</span>
+        <div class="seg" id="p-g">
+          ${[['female','女性'],['male','男性'],['other','その他']].map(([k,l])=>`<button class="${p.gender===k?'on':''}" onclick="pickGender('${k}')" data-g="${k}">${l}</button>`).join('')}
+        </div></label>
+      <label class="fld" style="margin-bottom:0"><span class="lab">目標体重（kg・任意）</span>
+        <input id="p-goal" type="number" inputmode="decimal" step="0.1" placeholder="設定すると目標までの差を表示" value="${p.goal||''}"></label>
+    </div>
+    <button class="btn" style="margin-top:16px" onclick="saveProfile()">${onboard?'はじめる':'保存する'}</button>
+    ${!onboard?`
+    <div class="card" style="margin-top:14px">
+      <span class="eyebrow">記録リマインダー</span>
+      <p class="hint" style="margin:6px 0 10px">毎日きまった時間に通知でお知らせします。${('Notification' in window)?'※アプリを開いている間に通知します。':'※この環境では通知を使えません。'}</p>
+      <div class="seg" style="margin-bottom:${p.reminderOn?'10px':'0'}">
+        <button class="${p.reminderOn?'on':''}" onclick="toggleReminder(true)">オン</button>
+        <button class="${!p.reminderOn?'on':''}" onclick="toggleReminder(false)">オフ</button>
+      </div>
+      ${p.reminderOn?`<label class="fld" style="margin-bottom:0"><span class="lab">通知する時刻</span>
+        <input type="time" value="${p.reminderTime||'21:00'}" onchange="setReminderTime(this.value)"></label>`:''}
+    </div>
+    <div class="card">
+      <span class="eyebrow">バックアップ</span>
+      <p class="hint" style="margin:6px 0 10px">すべての記録（写真ふくむ）をファイルに書き出し・読み込みできます。機種変更や端末の紛失に備えられます。</p>
+      <button class="btn ghost sm" onclick="exportData()" style="margin-bottom:8px; width:100%">バックアップを書き出す</button>
+      <input id="impfile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this)">
+      <button class="btn ghost sm" onclick="document.getElementById('impfile').click()" style="width:100%">バックアップから復元する</button>
+    </div>
+    <button class="btn line" style="margin-top:4px" onclick="resetAll()">すべての記録を削除</button>`:''}
+    <p class="hint" style="text-align:center;margin-top:14px">記録はこの端末（ブラウザ）に保存されます。${hasCloud?'':'※同じ端末・同じブラウザでご利用ください。'}</p>
+  </div>`;
+}
+let gPick=(S.profile&&S.profile.gender)||'female';
+window.pickGender=(g)=>{ gPick=g; document.querySelectorAll('#p-g button').forEach(b=>b.classList.toggle('on',b.dataset.g===g)); };
+window.saveProfile=async()=>{
+  const h=+$('p-h').value, a=+$('p-a').value;
+  if(!h){ toast('身長を入力してください'); return; }
+  S.profile={ ...(S.profile||{}), height:h, age:a||'', gender:gPick, goal:$('p-goal').value?+$('p-goal').value:'' };
+  await DB.set('profile', JSON.stringify(S.profile));
+  S.view='calendar'; render(); toast('保存しました');
+};
+window.resetAll=async()=>{
+  if(!confirm('すべての記録（体重・運動・食事・写真・設定）を削除します。元に戻せません。よろしいですか？')) return;
+  for(const k of Object.keys(S.weeks)) await DB.del('photo:'+k);
+  await DB.del('days'); await DB.del('weeks'); await DB.del('profile');
+  if(reminderTimer){ clearTimeout(reminderTimer); reminderTimer=null; }
+  S={ profile:null, days:{}, weeks:{}, view:'profile', cal:new Date(), photoCache:{} };
+  render(); toast('削除しました');
+};
+
+/* ---------- reminder ---------- */
+let reminderTimer=null;
+function scheduleReminder(){
+  if(reminderTimer){ clearTimeout(reminderTimer); reminderTimer=null; }
+  const p=S.profile; if(!p||!p.reminderOn||!p.reminderTime) return;
+  if(!('Notification' in window) || Notification.permission!=='granted') return;
+  const [h,m]=p.reminderTime.split(':').map(Number);
+  const now=new Date(), next=new Date(); next.setHours(h,m,0,0);
+  if(next<=now) next.setDate(next.getDate()+1);
+  reminderTimer=setTimeout(function fire(){
+    try{ new Notification('からだ日記', {body:'今日の体重と記録をつけましょう 📒'}); }catch(e){}
+    reminderTimer=setTimeout(fire, 86400000);
+  }, next-now);
+}
+window.toggleReminder=async(on)=>{
+  if(on){
+    if(!('Notification' in window)){ toast('この環境では通知を使えません'); return; }
+    let perm=Notification.permission;
+    if(perm==='default'){ try{ perm=await Notification.requestPermission(); }catch(e){ perm='denied'; } }
+    if(perm!=='granted'){ toast('通知が許可されませんでした'); return; }
+  }
+  S.profile=S.profile||{}; S.profile.reminderOn=on;
+  if(on && !S.profile.reminderTime) S.profile.reminderTime='21:00';
+  await DB.set('profile', JSON.stringify(S.profile)); scheduleReminder(); vProfile();
+  if(on) toast('リマインダーをオンにしました');
+};
+window.setReminderTime=async(t)=>{ S.profile.reminderTime=t; await DB.set('profile', JSON.stringify(S.profile)); scheduleReminder(); toast('時刻を変更しました'); };
+
+/* ---------- backup / restore ---------- */
+window.exportData=async()=>{
+  const data={ app:'karada-nikki', version:2, exportedAt:new Date().toISOString(), profile:S.profile, days:S.days, weeks:S.weeks, photos:{} };
+  for(const k of Object.keys(S.weeks)){
+    const w=S.weeks[k];
+    if(w.hasPhotoFront||w.hasPhoto){ const ph=await getPhoto(k,false); if(ph) data.photos['front:'+k]=ph; }
+    if(w.hasPhotoSide){ const ph=await getPhoto(k,true); if(ph) data.photos['side:'+k]=ph; }
+  }
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=`karada-nikki-backup-${todayStr()}.json`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500); toast('バックアップを書き出しました');
+};
+window.importData=async(input)=>{
+  const f=input.files[0]; if(!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(!data || (!data.days && !data.profile && !data.weeks)) throw new Error('format');
+    if(!confirm('現在の記録を、バックアップの内容で置き換えます。よろしいですか？')){ input.value=''; return; }
+    // delete old photos
+    for(const k of Object.keys(S.weeks)){
+      await DB.del('photo:front:'+k); await DB.del('photo:side:'+k); await DB.del('photo:'+k);
+    }
+    S.profile=data.profile||null; S.days=data.days||{}; S.weeks=data.weeks||{}; S.photoCache={};
+    await DB.set('profile', JSON.stringify(S.profile)); await saveDays(); await saveWeeks();
+    if(data.photos){ for(const k of Object.keys(data.photos)){
+      await DB.set('photo:'+k, data.photos[k]);
+      S.photoCache[k]=data.photos[k];
+    } }
+    scheduleReminder(); S.view='calendar'; render(); toast('復元しました');
+  }catch(e){ toast('読み込めませんでした'); }
+  input.value='';
+};
+
+/* ---------- start ---------- */
+load();
+</script>
+</body>
+</html>
